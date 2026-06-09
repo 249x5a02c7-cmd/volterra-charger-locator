@@ -1,0 +1,384 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Volterra | Premium EV Charger Locator</title>
+  
+  <!-- SEO Meta Tags -->
+  <meta name="description" content="Locate nearby EV charging stations instantly. Find real-time charger availability, speed, plug types, amenities, and reserve slots at Volterra.">
+  <meta name="keywords" content="EV charging stations, electric vehicle, charger locator, Tesla Supercharger, CCS charger, CHAdeMO, find EV station">
+  
+  <!-- FontAwesome Icons -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  
+  <!-- Leaflet Map CSS -->
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" 
+        integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" 
+        crossorigin="" />
+        
+  <!-- Core Design Stylesheet -->
+  <link rel="stylesheet" href="style.css?v=9">
+</head>
+<body class="light-theme">
+
+  <!-- Login Portal Overlay -->
+  <div class="login-overlay active" id="login-overlay-portal">
+    <div class="glow-orb glow-orb-1"></div>
+    <div class="glow-orb glow-orb-2"></div>
+    <div class="login-card model-glass-card">
+      <h2 class="model-login-title">Login</h2>
+      
+      <form id="login-form-submit" onsubmit="return false;">
+        <!-- Email Input Group -->
+        <div class="model-input-group">
+          <input type="email" id="login-email-input" class="model-input-field" placeholder="Email ID" required>
+          <i class="fa-solid fa-envelope model-input-icon"></i>
+          <span id="login-email-error" class="model-validation-error"><i class="fa-solid fa-triangle-exclamation" style="margin-right: 4px;"></i> Only @gmail.com emails allowed.</span>
+        </div>
+        
+        <!-- Password Input Group -->
+        <div class="model-input-group">
+          <input type="password" id="login-password-input" class="model-input-field" placeholder="Password" required>
+          <i class="fa-solid fa-lock model-input-icon"></i>
+          <span id="login-password-error" class="model-validation-error"><i class="fa-solid fa-triangle-exclamation" style="margin-right: 4px;"></i> Incorrect password.</span>
+        </div>
+        
+        <!-- Remember & Forgot -->
+        <div class="model-options-row">
+          <label class="model-checkbox-label">
+            <input type="checkbox" class="model-checkbox-input"> Remember me
+          </label>
+          <a href="#" class="model-forgot-link">Forgot Password?</a>
+        </div>
+        
+        <!-- Submit Button -->
+        <button type="submit" class="model-login-btn" id="login-btn-submit">
+          <span id="login-btn-text">Sign In</span>
+          <i class="fa-solid fa-spinner fa-spin" id="login-btn-spinner" style="display: none;"></i>
+        </button>
+      </form>
+      
+      <!-- Divider -->
+      <div style="display: flex; align-items: center; justify-content: center; gap: 8px; margin: 20px 0; font-size: 0.8rem; color: var(--text-secondary);">
+        <span style="height: 1px; background: var(--border-color); flex: 1;"></span>
+        <span>or sign in with</span>
+        <span style="height: 1px; background: var(--border-color); flex: 1;"></span>
+      </div>
+      
+      <!-- Social Login -->
+      <div style="display: flex; gap: 12px; margin-bottom: 8px;">
+        <button id="login-google-btn" class="btn btn-secondary" style="flex: 1; padding: 10px; border-radius: 8px; font-size: 0.85rem;" type="button">
+          <i class="fa-brands fa-google" style="color: #ea4335; margin-right: 4px;"></i> Google
+        </button>
+        <button id="login-apple-btn" class="btn btn-secondary" style="flex: 1; padding: 10px; border-radius: 8px; font-size: 0.85rem;" type="button">
+          <i class="fa-brands fa-apple" style="margin-right: 4px;"></i> Apple
+        </button>
+      </div>
+      
+      <!-- Footer links -->
+      <div class="model-footer-text">
+        <a href="#" id="login-guest-btn" class="model-footer-link" style="text-decoration: underline; font-size: 0.8rem; opacity: 0.9;">Continue as Guest</a>
+      </div>
+    </div>
+  </div>
+  </div>
+
+  <div class="app-container" id="main-app-container">
+    
+    <!-- Collapsible Sidebar Panel -->
+    <aside class="sidebar" id="app-sidebar">
+      
+      <!-- Collapse toggle button -->
+      <button class="sidebar-toggle" id="sidebar-toggle-btn" title="Toggle Sidebar" aria-label="Toggle Sidebar">
+        <i class="fa-solid fa-chevron-left" id="sidebar-toggle-icon"></i>
+      </button>
+      
+      <!-- Header / Brand -->
+      <div class="sidebar-header">
+        <div class="brand">
+          <i class="fa-solid fa-charging-station brand-icon"></i>
+          <span class="brand-name">Volterra</span>
+        </div>
+        
+        <div style="display: flex; align-items: center; gap: 8px;">
+          <!-- Theme Toggle Button -->
+          <button id="theme-toggle-btn" class="drawer-close" title="Switch Theme" aria-label="Switch Theme" style="width: 32px; height: 32px; flex-shrink: 0; display: flex; align-items: center; justify-content: center;">
+            <i class="fa-solid fa-moon" id="theme-toggle-icon" style="font-size: 0.95rem;"></i>
+          </button>
+          
+          <!-- User Profile Avatar Block (Hidden by default) -->
+          <div class="user-profile-menu-container" id="user-profile-menu-container" style="position: relative; display: none;">
+            <button class="drawer-close" id="user-profile-avatar-btn" title="User Menu" style="width: 32px; height: 32px; border-radius: 50%; padding: 0; overflow: hidden; border: 1.5px solid var(--accent-green); display: flex; align-items: center; justify-content: center;">
+              <i class="fa-solid fa-user" id="user-avatar-icon" style="font-size: 0.85rem; color: var(--accent-green);"></i>
+            </button>
+            
+            <!-- User Dropdown Menu -->
+            <div class="user-profile-dropdown" id="user-profile-dropdown">
+              <div class="user-dropdown-header">
+                <span class="user-dropdown-name" id="user-dropdown-name">User Account</span>
+                <span class="user-dropdown-email" id="user-dropdown-email">user@example.com</span>
+              </div>
+              <div class="user-dropdown-divider"></div>
+              <button class="user-dropdown-item" id="logout-btn-submit">
+                <i class="fa-solid fa-right-from-bracket"></i> Sign Out
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+      
+      <!-- Search Input Container -->
+      <div class="search-container">
+        <div class="search-box">
+          <i class="fa-solid fa-magnifying-glass search-icon"></i>
+          <input type="text" id="search-input-field" class="search-input" placeholder="Search city or location..." aria-label="Search city or location">
+          <button id="locate-me-btn" class="locate-btn" title="Use my current location" aria-label="Use current location">
+            <i class="fa-solid fa-location-crosshairs"></i>
+          </button>
+        </div>
+        
+        <!-- Global Vehicle Selector -->
+        <div class="vehicle-filter-box">
+          <i class="fa-solid fa-car vehicle-icon"></i>
+          <select id="global-vehicle-select" class="vehicle-select" aria-label="Filter by vehicle compatibility">
+            <option value="all">Compatible with: All Vehicles</option>
+            <option value="Tesla">Tesla Model Y / Model 3</option>
+            <option value="CCS">Hyundai Ioniq 5 / Ford Mach-E</option>
+            <option value="CHAdeMO">Nissan Leaf EV</option>
+            <option value="Type 2">BMW i4 / Audi e-tron</option>
+          </select>
+        </div>
+      </div>
+      
+      <!-- Filter controls -->
+      <div class="filter-container">
+        <div class="filter-header" id="filter-header-btn">
+          <span class="filter-title"><i class="fa-solid fa-sliders"></i> Filters</span>
+          <i class="fa-solid fa-chevron-down filter-toggle-icon" id="filter-arrow-icon"></i>
+        </div>
+        
+        <div class="filter-drawer" id="filter-drawer-section">
+          <!-- Connector Types -->
+          <div class="filter-group">
+            <span class="filter-label">Connector Type</span>
+            <div class="filter-options" id="filter-connectors">
+              <button class="filter-chip active" data-filter="connector" data-val="all">All</button>
+              <button class="filter-chip" data-filter="connector" data-val="CCS">CCS</button>
+              <button class="filter-chip" data-filter="connector" data-val="Tesla">Tesla</button>
+              <button class="filter-chip" data-filter="connector" data-val="CHAdeMO">CHAdeMO</button>
+              <button class="filter-chip" data-filter="connector" data-val="Type 2">Type 2</button>
+            </div>
+          </div>
+          
+          <!-- Charging Speeds -->
+          <div class="filter-group">
+            <span class="filter-label">Charging Speed</span>
+            <div class="filter-options" id="filter-speeds">
+              <button class="filter-chip active" data-filter="speed" data-val="all">All Speeds</button>
+              <button class="filter-chip" data-filter="speed" data-val="super">Super (>150kW)</button>
+              <button class="filter-chip" data-filter="speed" data-val="fast">Fast (50-150kW)</button>
+              <button class="filter-chip" data-filter="speed" data-val="standard">Standard (<50kW)</button>
+            </div>
+          </div>
+
+          <!-- Status Availability -->
+          <div class="filter-group">
+            <span class="filter-label">Availability Status</span>
+            <div class="filter-options" id="filter-status">
+              <button class="filter-chip active" data-filter="status" data-val="all">All Stations</button>
+              <button class="filter-chip" data-filter="status" data-val="available">Available</button>
+              <button class="filter-chip" data-filter="status" data-val="busy">Busy</button>
+            </div>
+          </div>
+        </div>
+      </div>
+      
+      <!-- Station Results Listing -->
+      <div class="stations-list-wrapper">
+        <div class="results-stats">
+          <span id="results-count">Finding stations...</span>
+          <span id="results-sorted">Sorted by: distance</span>
+        </div>
+        
+        <div class="stations-list" id="station-list-container">
+          <!-- Dynamically populated cards go here -->
+          <div style="text-align: center; padding: 40px 0; color: var(--text-secondary);">
+            <i class="fa-solid fa-spinner fa-spin" style="font-size: 2rem; color: var(--accent-green); margin-bottom: 12px;"></i>
+            <p>Initializing Map & Geolocation...</p>
+          </div>
+        </div>
+      </div>
+      
+    </aside>
+    
+    <!-- Map Canvas Element -->
+    <main id="map" aria-label="Interactive Map"></main>
+    
+    <!-- Floating Info Drawer for Detailed Station View -->
+    <section class="details-drawer" id="details-drawer-panel" aria-label="Charging Station Details">
+      <div class="drawer-header">
+        <div>
+          <h2 class="station-title" id="drawer-station-name" style="font-size: 1.35rem; margin-bottom: 4px;">Station Name</h2>
+          <p class="station-address" id="drawer-station-address">123 Street Name, City</p>
+        </div>
+        <button class="drawer-close" id="close-details-btn" title="Close Details" aria-label="Close Details">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+      </div>
+      
+      <div class="drawer-body">
+        <!-- Live Distance Stats -->
+        <div style="display: flex; gap: 16px; margin-bottom: 4px;">
+          <div class="spec-pill power" id="drawer-station-distance-pill">
+            <i class="fa-solid fa-road"></i> <span id="drawer-station-distance">0.0 km</span>
+          </div>
+          <div class="spec-pill" id="drawer-station-time-pill">
+            <i class="fa-solid fa-car"></i> <span id="drawer-station-time">0 mins away</span>
+          </div>
+        </div>
+
+        <!-- Charging Station Status Badge -->
+        <div>
+          <div class="station-status-badge available" id="drawer-station-status" style="display: inline-flex;">
+            <span class="status-dot"></span>
+            <span id="drawer-status-text">Available</span>
+          </div>
+        </div>
+        
+        <hr style="border: 0; border-top: 1px solid var(--border-color);">
+        
+        <!-- Connector Options Available -->
+        <div>
+          <h3 class="drawer-section-title"><i class="fa-solid fa-plug"></i> Connectors</h3>
+          <div class="connectors-container" id="drawer-connectors-list">
+            <!-- Populated via script -->
+          </div>
+        </div>
+        
+        <!-- Pricing Row -->
+        <div>
+          <h3 class="drawer-section-title"><i class="fa-solid fa-circle-dollar-to-slot"></i> Charging Costs</h3>
+          <div class="pricing-info">
+            <span>Energy Rate</span>
+            <span class="pricing-value" id="drawer-pricing-rate">$0.35 / kWh</span>
+          </div>
+        </div>
+        
+        <!-- Amenities Icons Grid -->
+        <div>
+          <h3 class="drawer-section-title"><i class="fa-solid fa-shop"></i> Nearby Amenities</h3>
+          <div class="amenities-grid" id="drawer-amenities-list">
+            <div class="amenity-badge" data-amenity="food" title="Food & Dining">
+              <i class="fa-solid fa-utensils"></i>
+              <span>Dining</span>
+            </div>
+            <div class="amenity-badge" data-amenity="coffee" title="Coffee Shop">
+              <i class="fa-solid fa-mug-hot"></i>
+              <span>Coffee</span>
+            </div>
+            <div class="amenity-badge" data-amenity="shopping" title="Shopping Center">
+              <i class="fa-solid fa-bag-shopping"></i>
+              <span>Shopping</span>
+            </div>
+            <div class="amenity-badge" data-amenity="wifi" title="Free Wi-Fi">
+              <i class="fa-solid fa-wifi"></i>
+              <span>Wi-Fi</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Active Reservation Indicator -->
+        <div class="booking-status" id="active-booking-indicator">
+          <div class="booking-info-text">
+            <i class="fa-solid fa-circle-check" style="color: var(--accent-green); margin-right: 6px;"></i>
+            Reserved: <strong id="booking-timer-countdown">29:59</strong> remaining.<br>
+            <span style="font-size: 0.7rem; color: var(--text-secondary);" id="booking-connector-desc">CCS (Charger #3)</span>
+          </div>
+          <button class="booking-cancel" id="cancel-booking-btn">Cancel</button>
+        </div>
+
+        <!-- Directions Navigation Card -->
+        <div class="directions-panel" id="nav-directions-panel">
+          <h4 style="font-size: 0.8rem; font-weight: 600; margin-bottom: 8px; color: var(--accent-cyan);">Route Directions</h4>
+          <div id="directions-steps-list">
+            <!-- Injected turn-by-turn directions -->
+          </div>
+        </div>
+        
+        <!-- Drawer Actions -->
+        <div class="drawer-actions">
+          <button class="btn btn-secondary" id="navigate-station-btn">
+            <i class="fa-solid fa-diamond-turn-right"></i> Navigate
+          </button>
+          <button class="btn btn-primary" id="reserve-station-btn">
+            <i class="fa-solid fa-calendar-check"></i> Book Spot
+          </button>
+        </div>
+      </div>
+    </section>
+    
+  </div>
+
+  <!-- Reservation Overlay Modal -->
+  <div class="modal-overlay" id="reservation-modal-overlay">
+    <div class="modal-content" role="dialog" aria-modal="true" aria-labelledby="modal-title-header">
+      <div class="modal-header">
+        <h3 class="modal-title" id="modal-title-header">Reserve Charging Slot</h3>
+        <button class="modal-close" id="close-booking-modal-btn" aria-label="Close Booking Modal">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+      </div>
+      <form id="booking-input-form" onsubmit="return false;">
+        <div class="modal-body">
+          <p style="font-size: 0.8rem; color: var(--text-secondary); margin-bottom: 8px;">
+            Reserve a connector in advance. The spot will be held for up to 30 minutes from the selected start time.
+          </p>
+          
+          <div class="form-group">
+            <label class="form-label" for="booking-connector-select">Select Connector</label>
+            <select class="form-select" id="booking-connector-select" required>
+              <!-- Populated via script based on available slots -->
+            </select>
+          </div>
+          
+          <div class="form-group">
+            <label class="form-label" for="booking-time-input">Start Time</label>
+            <select class="form-select" id="booking-time-input" required>
+              <option value="now">Now (Immediate Hold - 30 min)</option>
+              <option value="15">In 15 minutes</option>
+              <option value="30">In 30 minutes</option>
+              <option value="60">In 1 hour</option>
+            </select>
+          </div>
+          
+          <div class="form-group">
+            <label class="form-label" for="booking-vehicle-select">Select Vehicle</label>
+            <select class="form-select" id="booking-vehicle-select">
+              <option value="default">My Electric Vehicle</option>
+              <option value="tesla">Tesla Model Y</option>
+              <option value="hyundai">Hyundai Ioniq 5</option>
+              <option value="ford">Ford Mustang Mach-E</option>
+            </select>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" id="btn-cancel-booking">Cancel</button>
+          <button type="submit" class="btn btn-primary" id="confirm-booking-btn">Confirm Reservation</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Toast notification area for live updates -->
+  <div id="toast-container" style="position: fixed; bottom: 24px; right: 24px; z-index: 10000; display: flex; flex-direction: column; gap: 8px; pointer-events: none;"></div>
+
+  <!-- Leaflet Map JS Library -->
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" 
+          integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" 
+          crossorigin=""></script>
+          
+  <!-- App Controller Logic -->
+  <script src="app.js?v=9"></script>
+</body>
+</html>
